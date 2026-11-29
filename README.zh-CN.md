@@ -51,4 +51,4 @@ python -m unittest discover -s tests -v
 
 完整测试需要本地 Git。Smoke test 在临时仓库创建两个内容不同的提交，读取真实 Git 对象、执行内容检查并统计一条本地回执。任务与回合事件由测试构造。尚未验证真实 Claude、Codex 或 DSH 集成。
 
-[需求](docs/REQUIREMENTS.md) · [PRD 与同类项目](docs/PRD.md) · [贡献规范](CONTRIBUTING.md) · [MIT 许可证](LICENSE)
+[需求](docs/REQUIREMENTS.md) · [PRD 与同类项目](docs/PRD.md) · [验收记录](docs/ACCEPTANCE.md) · [贡献规范](CONTRIBUTING.md) · [MIT 许可证](LICENSE)

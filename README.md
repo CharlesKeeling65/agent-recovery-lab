@@ -73,4 +73,4 @@ python -m unittest discover -s tests -v
 
 The full suite requires a local Git executable. The command-line demo, verifier and report use only Python. To restore the full history from the delivery bundle, run `git clone agent-recovery-lab.bundle agent-recovery-lab`.
 
-[Requirements](docs/REQUIREMENTS.md) · [PRD, prior art and proposed pilot](docs/PRD.md) · [Contributing](CONTRIBUTING.md) · [MIT license](LICENSE)
+[Requirements](docs/REQUIREMENTS.md) · [PRD, prior art and proposed pilot](docs/PRD.md) · [Acceptance results](docs/ACCEPTANCE.md) · [Contributing](CONTRIBUTING.md) · [MIT license](LICENSE)
