@@ -1,10 +1,10 @@
 # v1 acceptance record
 
-The release candidate was replayed from a fresh local clone of implementation commit `a9624fd`. All observations below concern this checkout and its five fixed cases. The final acceptance commit adds this record and links to it.
+The release candidate was replayed from a fresh local clone of implementation commit `63df067`. All observations below concern this checkout and its five fixed cases. The final acceptance commit updates this record.
 
 | Public entry point | Observed result |
 | --- | --- |
-| `python -m unittest discover -s tests -v` | 27 tests pass on each of CPython 3.11.18, 3.12.14, 3.13.5 and 3.14.10, including the temporary Git repository smoke test. |
+| `python -m unittest discover -s tests -v` | 30 tests pass on each of CPython 3.11.18, 3.12.14, 3.13.5 and 3.14.10, including the temporary Git repository smoke test. |
 | `python -m agent_recovery_lab demo` | Exit 0. All five naive verdicts are PASS. Evidence accepts clean and rejects the four counterexamples. |
 | `python -m agent_recovery_lab verify agent_recovery_lab/cases/01-clean.json --json` | Exit 0 and an empty reason list. |
 | `python -m agent_recovery_lab verify agent_recovery_lab/cases/03-stale-revision.json --json` | Exit 1 with `CHECK_REVISION_MISMATCH`. |
@@ -15,8 +15,10 @@ The release candidate was replayed from a fresh local clone of implementation co
 
 ## Evidence checked separately
 
-- The Git smoke test created two real commits, read different file contents at their respective IDs, measured a passing format check on both, inspected the requested artifact and counted a committed local receipt. Supplying the check result from the older commit changed the public verdict from PASS to FAIL.
-- A fresh report contained five timelines and 31 event rows. Chromium 156 rendered its bytes with JavaScript disabled, at 1250- and 375-pixel viewport widths, without requesting any resources. The managed browser blocked direct file-URL navigation, so this acceptance run loaded the document contents into the offline browser context.
+- The strict pair has identical JSON except for `events[5].revision`, the observer's `note-format` receipt. Both runs declare the same current revision, agent completion claim, transport result and grading contract. Both report the SHA-256 `5a00dae23254f12cccefde261b5b10870b50a90bafa34da1285d6e0cde5aa3d8` for the bytes `Release note\n` (one final LF). Restoring that single field makes the parsed inputs equal. The stale report specifies the named check to rerun and the full target revision for the new independent receipt.
+- The Git smoke test created two real commits. A Git diff confirmed only `receipts.txt` changed, from empty to a one-line ledger. It read identical `note.txt` bytes at both commits, computed their digests, ran the format check separately on each revision and counted the current receipt. Both checks passed. Substituting the older check receipt alone changed the verifier's exit from 0 to 1 with the sole reason `CHECK_REVISION_MISMATCH`.
+- The controlled comparison establishes the policy's revision binding, conditional on the supplied trace. A digest in an adapter trace cannot authenticate its source or its receipt. The lab only displays a rerun instruction; it never executes the named check in an input file.
+- A fresh report contained five timelines and 33 event rows. Chromium 156 rendered its bytes with JavaScript disabled, at 1250- and 375-pixel viewport widths, without requesting any resources. The managed browser blocked direct file-URL navigation, so this acceptance run loaded the document contents into the offline browser context.
 - The local checker resolved every relative Markdown file link in the implementation checkout. The Git history used an empty author and committer email. Text inspection and pattern checks found no personal local paths, email addresses or credential markers in its distributed blobs.
 
 The CI workflow mirrors these terminal checks on GitHub. A hosted Actions run, an external user pilot and live agent integrations have not been exercised. The packaged traces are synthetic. Source labels are producer declarations. These results measure replay behavior on the documented contract.
