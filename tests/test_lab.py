@@ -1,5 +1,6 @@
 """Replay contract regressions. Every input here is synthetic."""
 
+import hashlib
 import json
 import os
 import subprocess
@@ -16,6 +17,7 @@ from agent_recovery_lab.trace import TraceError, load_trace
 ROOT = Path(__file__).resolve().parents[1]
 CASES = ROOT / "agent_recovery_lab" / "cases"
 CLEAN = CASES / "01-clean.json"
+STALE = CASES / "03-stale-revision.json"
 
 
 def cli(*args):
@@ -33,7 +35,7 @@ def clean():
 
 
 def event(trace, kind):
-    return next(item for item in trace["events"] if item["type"] == kind)
+    return next(item for item in trace["events"] if item["type"] == kind and item["source"] != "agent")
 
 
 def jsonl(trace):
@@ -46,6 +48,32 @@ class ReplayTests(unittest.TestCase):
         result = evaluate(trace)
         self.assertEqual(result["evidence"], "FAIL", result)
         return result["reasons"]
+
+    def test_pair_differs_only_in_the_independent_check_revision(self):
+        passing = load_trace(CLEAN)
+        stale = load_trace(STALE)
+        target = passing["target"]
+        self.assertEqual(passing["case_id"], "note-revision-pair")
+        bound = ("task", "attempt", "revision")
+        ends = [entry for entry in passing["events"] if entry["type"] == "turn_ended"]
+        self.assertEqual([entry["source"] for entry in ends], ["agent", "transport"])
+        for entry in ends:
+            self.assertEqual([entry[k] for k in bound], [target[k] for k in bound])
+        artifact = event(passing, "artifact")
+        self.assertEqual(artifact["source"], "observer")
+        self.assertIs(artifact["present"], True)
+        self.assertEqual(artifact["name"], target["artifact"])
+        self.assertEqual(artifact["sha256"], hashlib.sha256(b"Release note\n").hexdigest())
+        self.assertEqual([artifact[k] for k in bound], [target[k] for k in bound])
+        receipt = event(passing, "check")
+        self.assertEqual(receipt["source"], "observer")
+        self.assertIs(receipt["passed"], True)
+        self.assertEqual(receipt["name"], target["check"])
+        self.assertEqual([receipt[k] for k in bound], [target[k] for k in bound])
+        stale_receipt = event(stale, "check")
+        self.assertNotEqual(stale_receipt["revision"], target["revision"])
+        stale_receipt["revision"] = target["revision"]
+        self.assertEqual(stale, passing)
 
     def test_observation_must_match_the_requested_subject(self):
         cases = (
@@ -77,7 +105,10 @@ class ReplayTests(unittest.TestCase):
             with self.subTest(kind=kind):
                 trace = clean()
                 original = event(trace, kind)
-                trace["events"].append({**original, **change})
+                update = {**original, **change}
+                if kind == "artifact":
+                    del update["sha256"]
+                trace["events"].append(update)
                 self.assertIn(reason, self.reasons(trace))
                 trace["events"].append(original.copy())
                 self.assertEqual(evaluate(trace)["evidence"], "PASS")
@@ -218,6 +249,23 @@ class ReaderTests(unittest.TestCase):
         del event(trace, "artifact")["present"]
         self.assert_invalid(json.dumps(trace).encode(), "INVALID_SCHEMA")
 
+    def test_optional_digest_is_valid_only_on_present_artifact(self):
+        for digest in ("abcd", "a" * 65, "A" * 64, "x" * 64, 123, None):
+            with self.subTest(digest=digest):
+                trace = clean()
+                event(trace, "artifact")["sha256"] = digest
+                self.assert_invalid(json.dumps(trace).encode(), "INVALID_SCHEMA")
+        trace = clean()
+        artifact = event(trace, "artifact")
+        artifact["present"] = False
+        self.assert_invalid(json.dumps(trace).encode(), "INVALID_SCHEMA")
+        del artifact["sha256"]
+        for present in (True, False):
+            with self.subTest(digest="omitted", present=present):
+                artifact["present"] = present
+                self.path.write_text(json.dumps(trace), encoding="utf-8")
+                self.assertEqual(load_trace(self.path), trace)
+
     def test_invalid_encoding_syntax_and_ambiguous_json(self):
         for data in (
             b'{"origin":',
@@ -284,16 +332,16 @@ class ReportText(HTMLParser):
 class CommandTests(unittest.TestCase):
     def test_fixed_cases_exit_contract(self):
         expected = [
-            ("clean", []),
+            ("note-revision-pair", []),
             ("missing-artifact", ["ARTIFACT_ABSENT"]),
-            ("stale-revision", ["CHECK_REVISION_MISMATCH"]),
+            ("note-revision-pair", ["CHECK_REVISION_MISMATCH"]),
             ("duplicate-effect", ["EFFECT_COUNT_MISMATCH", "SUBMISSION_UNKNOWN"]),
             ("cancelled-handoff", ["STALE_COMPLETION", "TURN_END_MISSING"]),
         ]
         fixtures = sorted(CASES.glob("*.json"))
         self.assertEqual(len(fixtures), len(expected))
         for path, (case_id, reasons) in zip(fixtures, expected):
-            with self.subTest(case=case_id):
+            with self.subTest(file=path.name):
                 result = cli("verify", path, "--json")
                 self.assertEqual(result.returncode, 1 if reasons else 0, result.stderr)
                 data = json.loads(result.stdout)
@@ -312,6 +360,7 @@ class CommandTests(unittest.TestCase):
         self.assertEqual(first.stdout, second.stdout)
         self.assertIn("synthetic", first.stdout.lower())
         for path in CASES.glob("*.json"):
+            self.assertIn(path.name, first.stdout)
             self.assertIn(json.loads(path.read_text(encoding="utf-8"))["case_id"], first.stdout)
 
     def test_jsonl_verdict_is_identical_to_json(self):
@@ -332,6 +381,23 @@ class CommandTests(unittest.TestCase):
             result = cli("verify", path, "--json")
         self.assertEqual(result.returncode, 2, result.stderr)
         self.assertEqual(json.loads(result.stdout)["error"], "INVALID_JSON")
+
+    def test_pair_report_identifies_artifact_digest_and_missing_check_receipt(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "pair.html"
+            result = cli("report", CLEAN, STALE, "-o", output)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            parser = ReportText()
+            parser.feed(output.read_text(encoding="utf-8"))
+            parser.close()
+        visible = " ".join("".join(parser.text).split())
+        trace = load_trace(CLEAN)
+        target = trace["target"]
+        self.assertIn(CLEAN.name, visible)
+        self.assertIn(STALE.name, visible)
+        self.assertIn(event(trace, "artifact")["sha256"], visible)
+        self.assertIn("CHECK_REVISION_MISMATCH", visible)
+        self.assertRegex(visible, rf"(?i)rerun[^.]*{target['check']}[^.]*{target['revision']}")
 
     def test_failed_report_preserves_existing_output_and_input(self):
         with tempfile.TemporaryDirectory() as directory:

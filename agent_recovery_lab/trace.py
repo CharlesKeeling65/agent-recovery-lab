@@ -149,6 +149,13 @@ def _event(record, index: int) -> None:
     if not isinstance(kind, str) or kind not in _KINDS:
         raise TraceError("INVALID_SCHEMA", f"Unknown event type in {where}.")
     source, extra = _KINDS[kind]
+    if kind == "artifact" and "sha256" in record:
+        if record.get("present") is not True:
+            raise TraceError("INVALID_SCHEMA", f"An artifact digest requires present=true in {where}.")
+        digest = record["sha256"]
+        if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest):
+            raise TraceError("INVALID_SCHEMA", f"Expected 64 lowercase hex digits in {where}.sha256.")
+        extra = extra | {"sha256"}
     _fields(record, _EVENT | extra, where)
     if record["source"] not in (source, "agent"):
         raise TraceError("INVALID_SCHEMA", f"Unexpected source for {kind} in {where}.")

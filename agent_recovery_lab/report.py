@@ -18,7 +18,11 @@ _REASON_TEXT = {
     "ARTIFACT_REVISION_MISMATCH": "The observer checked “{artifact}” only at other revisions after this turn.",
     "ARTIFACT_ABSENT": "The observer checked “{artifact}” at the target revision and recorded it as absent.",
     "CHECK_MISSING": "The trace lacks a post-turn result for check “{check}” on the target attempt.",
-    "CHECK_REVISION_MISMATCH": "The recorded post-turn results for “{check}” belong to other revisions.",
+    "CHECK_REVISION_MISMATCH": (
+        "The recorded post-turn results for “{check}” belong to other revisions. "
+        "Rerun “{check}” on the target revision {revision} and record a fresh independent check receipt "
+        "for this task and attempt."
+    ),
     "CHECK_FAILED": "The latest result for “{check}” at the target revision reports a failure.",
     "EFFECT_COUNT_MISSING": "The trace lacks a count of “{effect}” for this attempt after its turn end and all task submissions.",
     "EFFECT_REVISION_MISMATCH": "The available final counts for “{effect}” belong to other revisions.",
@@ -74,7 +78,10 @@ article { background: var(--paper); border: 1px solid var(--line);
 .case-head { display: flex; flex-wrap: wrap; gap: .5rem 1rem;
   align-items: baseline; justify-content: space-between; }
 .case-head a { font-size: .9rem; }
+.filename { display: block; font-size: .86rem; font-weight: 400; color: var(--muted);
+  letter-spacing: normal; margin-top: .18rem; overflow-wrap: anywhere; }
 .result { margin: .8rem 0 .45rem; display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; }
+.reasons { overflow-wrap: anywhere; }
 .reasons code { margin-right: .45rem; }
 .contract { grid-template-columns: repeat(3,minmax(0,1fr)); }
 .contract dt, .field { font-size: .84rem; color: var(--muted); }
@@ -187,7 +194,7 @@ def _contract(target: dict) -> str:
 
 def _event_row(index: int, event: dict, target: dict) -> str:
     detail = []
-    for key in ("operation", "state", "name", "present", "passed", "count"):
+    for key in ("operation", "state", "name", "present", "sha256", "passed", "count"):
         if key in event:
             value = event[key]
             if isinstance(value, bool):
@@ -209,14 +216,14 @@ def _event_row(index: int, event: dict, target: dict) -> str:
     )
 
 
-def _case(index: int, trace: dict, result: dict) -> str:
+def _case(index: int, trace: dict, result: dict, title_html: str) -> str:
     target = trace["target"]
     rows = "".join(_event_row(n, event, target) for n, event in enumerate(trace["events"], 1))
     if not rows:
         rows = '<tr><td colspan="4">No events recorded.</td></tr>'
     return f"""
 <article id="case-{index}" aria-labelledby="title-{index}">
-  <div class="case-head"><h2 id="title-{index}">{_text(trace["case_id"])}</h2>
+  <div class="case-head"><h2 id="title-{index}">{title_html}</h2>
     <a href="#comparison">Back to comparison</a></div>
   <div class="result">{_origin(trace["origin"])}
     <span>Naive {_verdict(result["naive"])}</span>
@@ -233,20 +240,28 @@ def _case(index: int, trace: dict, result: dict) -> str:
 </article>"""
 
 
-def render_report(traces: list[dict]) -> str:
-    """Render validated traces in input order. All links stay inside this document."""
+def render_report(traces: list[dict], *, filenames: list[str] | None = None) -> str:
+    """Render validated traces in input order with optional corresponding basenames."""
+    if filenames is not None and len(filenames) != len(traces):
+        raise ValueError("Provide exactly one filename per trace.")
     summary = []
     articles = []
     disagreements = 0
     for index, trace in enumerate(traces, 1):
         result = evaluate(trace)
         disagreements += result["naive"] != result["evidence"]
+        title_html = _text(trace["case_id"])
+        if filenames is not None:
+            filename = filenames[index - 1]
+            # POSIX filenames can contain bytes that are not valid UTF-8.
+            display_name = filename if filename.isprintable() else repr(filename)
+            title_html += f' <span class="filename">File <code>{_text(display_name)}</code></span>'
         summary.append(
-            f'<tr><th scope="row"><a href="#case-{index}">{_text(trace["case_id"])}</a></th>'
+            f'<tr><th scope="row"><a href="#case-{index}">{title_html}</a></th>'
             f'<td>{_origin(trace["origin"])}</td><td>{_verdict(result["naive"])}</td>'
             f'<td>{_verdict(result["evidence"])}</td><td class="reasons">{_reasons(result)}</td></tr>'
         )
-        articles.append(_case(index, trace, result))
+        articles.append(_case(index, trace, result, title_html))
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">

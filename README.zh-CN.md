@@ -22,6 +22,8 @@ python -m agent_recovery_lab demo
 | duplicate-effect | PASS | FAIL | 首次提交的结果未知，重试后产生了两张无害回执，目标只允许一张。 |
 | cancelled-handoff | PASS | FAIL | 旧尝试在取消后发来完成事件，新任务还没有自己的结束事件。 |
 
+**只改一项证据。** 对比 `01-clean.json` 和 `03-stale-revision.json`：二者的案例名都是 `note-revision-pair`，当前修订、agent 自述、传输状态、产物 SHA-256 和判分条件完全一致。唯一不同的 JSON 字段，是观察者为 `note-format` 通过回执填入的修订号。旧回执使验证退出 1，HTML 会提示在目标修订上重跑 `note-format` 并记录新的独立结果。内置摘要是声明值；Git smoke test 另用两个真实提交中的文件字节重复这个对照。
+
 ## 验证与报告
 
 ```sh

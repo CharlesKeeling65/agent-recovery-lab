@@ -26,18 +26,21 @@ def example_paths() -> list[Path]:
     return [CASES / filename for filename in CASE_FILES]
 
 
-def table(results: list[dict]) -> str:
-    columns = ("Case", "Naive", "Evidence", "Reason codes")
+def table(results: list[dict], filenames: tuple[str, ...] = ()) -> str:
+    columns = ("Case ID", "Naive", "Evidence", "Reason codes")
+    if filenames:
+        columns = ("Fixture", *columns)
     rows = [columns]
-    for result in results:
-        rows.append((
+    for index, result in enumerate(results):
+        row = (
             result["case_id"], result["naive"], result["evidence"],
             ", ".join(result["reasons"]) or "—",
-        ))
-    widths = [max(len(row[i]) for row in rows) for i in range(3)]
+        )
+        rows.append((filenames[index], *row) if filenames else row)
+    widths = [max(len(row[i]) for row in rows) for i in range(len(columns) - 1)]
     return "\n".join(
-        "  ".join(value.ljust(width) for value, width in zip(row[:3], widths))
-        + "  " + row[3] for row in rows
+        "  ".join(value.ljust(width) for value, width in zip(row[:-1], widths))
+        + "  " + row[-1] for row in rows
     )
 
 
@@ -90,7 +93,7 @@ def main(argv: list[str] | None = None) -> int:
             results = [evaluate(load_trace(path)) for path in example_paths()]
             print("Agent Recovery Lab  |  SYNTHETIC FIXTURES")
             print("Naive accepts any transport turn end. Evidence checks the target contract.\n")
-            print(table(results))
+            print(table(results, CASE_FILES))
             print("\nPASS depends on the supplied observations and their declared sources.")
             return 0
 
@@ -103,7 +106,7 @@ def main(argv: list[str] | None = None) -> int:
         if any(args.output.resolve() == path.resolve() for path in paths):
             print("OUTPUT_CONFLICT: the HTML destination refers to an input.", file=sys.stderr)
             return 2
-        write_report(args.output, render_report(traces))
+        write_report(args.output, render_report(traces, filenames=[path.name for path in paths]))
         print(f"Wrote {ascii(str(args.output))} ({len(traces)} traces).")
         return 0
     except TraceError as exc:

@@ -26,6 +26,8 @@ The checkout is ready to run. No installation, model, API key, account, service 
 
 The naive rule accepts any transport turn end. The evidence rule requires a valid end for the target task, attempt and revision, resolved submissions, and matching independent post-turn observations. A missing receipt count stays unknown even when the expected count is zero.
 
+**A one-field experiment.** Compare `01-clean.json` and `03-stale-revision.json`. Both files use case ID `note-revision-pair`, the same current revision, the same agent claim and transport state, the same SHA-256 for the bytes `Release note\n` (one final LF), and the same grading contract. The *only* difference in the JSON is the revision on the observer's passing `note-format` check. The stale case exits 1. Its HTML timeline names the check and the target revision for a fresh independent run. The packaged hashes and events are declarations. The Git smoke test repeats the comparison with bytes read from two real commits.
+
 ## Verify one trace, or share a timeline
 
 ```sh

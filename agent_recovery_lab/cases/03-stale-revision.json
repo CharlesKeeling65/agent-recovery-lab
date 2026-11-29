@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "case_id": "stale-revision",
+  "case_id": "note-revision-pair",
   "origin": "synthetic",
   "target": {
     "task": "write-note",
@@ -33,6 +33,13 @@
       "task": "write-note",
       "attempt": "first",
       "revision": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "source": "agent"
+    },
+    {
+      "type": "turn_ended",
+      "task": "write-note",
+      "attempt": "first",
+      "revision": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
       "source": "transport"
     },
     {
@@ -42,7 +49,8 @@
       "revision": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
       "source": "observer",
       "name": "note.txt",
-      "present": true
+      "present": true,
+      "sha256": "5a00dae23254f12cccefde261b5b10870b50a90bafa34da1285d6e0cde5aa3d8"
     },
     {
       "type": "check",

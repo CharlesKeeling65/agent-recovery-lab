@@ -26,11 +26,14 @@ These descriptions come from the projects' own documentation. No comparative run
 | agent-autoloop | Schedules and dispatches background work and resumes agent execution. [agent-autoloop](https://github.com/KKKKhazix/agent-autoloop/blob/main/README.en.md) |
 | ACP TCK | Exercises a live implementation to test protocol conformance, including cancellation and transport behavior. [ACP TCK](https://github.com/agentclientprotocol/acp-tck/blob/main/README.md) |
 | TraceTrial-Bench | Evaluates task and harness behavior across a broad trace-based benchmark. Live evaluation involves more setup, including Docker and configured models. [TraceTrial-Bench](https://github.com/TraceLite-AI/TraceTrial-Bench/blob/main/README.md) |
+| Agent Replay | Provides a replay UI and a deterministic false-completion experiment. Its scripted evaluation compares accepting an agent's completion claim with requiring verification, and grades outcomes independently. [Agent Replay results](https://github.com/Lyz1116-FOUND/agent-replay/blob/0d03dcb1fa3417063c32a18061e9b11b133f2ffa/README.md#L123-L132) |
+| Agent Assurance Harness | Tests stale evidence and fresh evidence from the wrong source. Its source-authority check covers provenance as a separate acceptance condition. [Assurance controls](https://github.com/julie-elkins/agent-assurance-harness/blob/48866d558500314f4ab91453f22f82d4c3827d4b/README.md#L713-L721) |
+| AgentRigor | Exercises a committed side effect followed by a failed response and a stale verification read. The stale value in this recovery scenario is application state. [Recovery campaign](https://github.com/yilun123456/AgentRigor/blob/cc2eb69432e763d8f62d782c16920f47751bdfbd/README.md#L123-L136) |
 | AgentBarrier | Already tests ambiguous outcomes, replay and side effects after cancellation, and provides policy enforcement. [AgentBarrier](https://github.com/binaydhakal/agentbarrier) |
 | Codex Proofline | Connects completion criteria to supporting evidence and exposes a release check. [Codex Proofline](https://github.com/codex-improvement-lab/codex-proofline/blob/main/README.md) |
 | skillgate | Evaluates end conditions outside the agent and supports gating commit or publish. [skillgate](https://github.com/renezander030/skillgate) |
 
-The reason to build this lab is the small, editable comparison itself. The failure classes and evidence gates already have prior art.
+This lab packages five editable handoff traces and a small adapter format. The revision pair holds the agent's declared outcome, artifact digest and target contract fixed, then changes which revision supplied one passing check. Replay UIs, deterministic false-completion comparisons, stale evidence and ambiguous retry scenarios all have prior art.
 
 ## MVP contract
 

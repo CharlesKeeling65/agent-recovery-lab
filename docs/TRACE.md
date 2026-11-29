@@ -11,7 +11,7 @@ The reader accepts regular files up to 262,144 bytes and up to 512 events. JSON 
 | Header field | Meaning |
 | --- | --- |
 | `schema_version` | Integer `1`. |
-| `case_id` | Display label for this replay. |
+| `case_id` | Producer's case label. Paired traces can share it. The demo and HTML report also display input filenames. |
 | `origin` | Producer-declared `synthetic`, `local-git` or `adapter`. |
 | `target` | Required keys are `task`, `attempt`, `revision`, `artifact`, `check`, `effect` and `expected_count`. The last two specify a named ledger and its expected task-wide total. |
 | `events` | JSON array. Omit this field from the JSONL header. |
@@ -24,7 +24,7 @@ All events require `type`, `task`, `attempt`, `revision` and `source`. Use an ob
 | `cancelled` | `coordinator` | none | Cancel that task/attempt pair. |
 | `turn_ended` | `transport` | none | The identified turn ended at the recorded revision. |
 | `submission` | `transport` | `operation`, `state` | Task-scoped operation label and last known outcome, `unknown` or `confirmed`. Each separately issued write has a distinct label. A later observation for the same write reuses its original label. |
-| `artifact` | `observer` | `name`, `present` | Independent inspection of a named artifact. The name is an opaque label. |
+| `artifact` | `observer` | `name`, `present`; optional `sha256` when present | Independent inspection of a named artifact. The name is an opaque label. A digest is 64 lowercase hexadecimal characters for the reported bytes. |
 | `check` | `observer` | `name`, `passed` | Result of a named check at its measured revision. |
 | `effect_count` | `observer` | `name`, `count` | The measuring attempt reports the cumulative count for this named effect across the whole task and all its attempts. |
 
@@ -45,7 +45,7 @@ An end at a new revision is allowed after an attempt starts at a different one. 
 `verify TRACE --json` writes one object to stdout. A well-formed trace returns the version, case ID, declared origin, two verdicts and unique reason codes sorted alphabetically. Exit 0 means evidence PASS. Exit 1 means evidence FAIL. For example, the built-in stale-revision trace produces this data:
 
 ```json
-{"case_id":"stale-revision","evidence":"FAIL","naive":"PASS","origin":"synthetic","reasons":["CHECK_REVISION_MISMATCH"],"schema_version":1}
+{"case_id":"note-revision-pair","evidence":"FAIL","naive":"PASS","origin":"synthetic","reasons":["CHECK_REVISION_MISMATCH"],"schema_version":1}
 ```
 
 Input errors exit 2 and return `{"error":"<code>","message":"<detail>"}` in JSON mode. Branch on the code. The human-readable message may change. Invalid CLI usage also exits 2 and prints usage on stderr. `demo` exits 0 when it successfully displays the experiment, including intended failures. `report` exits 0 when it writes the document.
@@ -64,5 +64,7 @@ Input errors exit 2 and return `{"error":"<code>","message":"<detail>"}` in JSON
 Input error codes are `INPUT_IO`, `INPUT_LIMIT`, `INVALID_JSON`, `INVALID_SCHEMA` and `UNSUPPORTED_VERSION`. Report output errors also include `OUTPUT_IO` and `OUTPUT_CONFLICT`.
 
 ## Trust boundary
+
+The optional artifact digest lets a reader compare two recorded observations. The producer measures it. Replay checks its syntax and displays it without opening a file or using it to authorize a stale test result. A matching digest for one artifact says nothing about other files, dependencies or whether a named check ran on the required revision.
 
 The verifier reads only the trace selected by the caller. It never executes a command, opens a referenced path, looks up a Git revision, or contacts a system named in a record. Origin, source, order, identity and observations are declarations. The lab can detect contradictions and omissions relative to a contract. Fabricated or incomplete telemetry can still yield PASS. A passing check says only what that particular check measured. The format offers no authentication, causal clock, repository identity across multiple repos, or guarantee of code correctness.
