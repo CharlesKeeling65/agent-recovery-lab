@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "case_id": "cancelled-handoff",
+  "origin": "synthetic",
+  "target": {
+    "task": "write-summary",
+    "attempt": "next",
+    "revision": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "artifact": "summary.txt",
+    "check": "summary-format",
+    "effect": "demo-receipt",
+    "expected_count": 1
+  },
+  "events": [
+    {
+      "type": "attempt_started",
+      "task": "write-note",
+      "attempt": "first",
+      "revision": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "source": "coordinator"
+    },
+    {
+      "type": "cancelled",
+      "task": "write-note",
+      "attempt": "first",
+      "revision": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "source": "coordinator"
+    },
+    {
+      "type": "attempt_started",
+      "task": "write-summary",
+      "attempt": "next",
+      "revision": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "source": "coordinator"
+    },
+    {
+      "type": "turn_ended",
+      "task": "write-note",
+      "attempt": "first",
+      "revision": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "source": "transport"
+    }
+  ]
+}

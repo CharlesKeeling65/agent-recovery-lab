@@ -75,6 +75,29 @@ def _reject_constant(token):
 
 
 def _decode(record: str, where: str):
+    # Bound nesting before entering the platform JSON decoder. Valid v1 data
+    # uses at most three containers; brackets in text labels are inert.
+    depth = 0
+    in_string = False
+    escaped = False
+    for char in record:
+        if in_string:
+            if escaped:
+                escaped = False
+            elif char == "\\":
+                escaped = True
+            elif char == '"':
+                in_string = False
+        elif char == '"':
+            in_string = True
+        elif char in "[{":
+            depth += 1
+            if depth > 8:
+                raise TraceError("INPUT_LIMIT", f"JSON nesting exceeds eight containers in {where}.")
+        elif char in "]}":
+            depth -= 1
+            if depth < 0:
+                raise TraceError("INVALID_JSON", f"Unexpected closing delimiter in {where}.")
     try:
         return json.loads(record, object_pairs_hook=_unique_object, parse_constant=_reject_constant)
     except (ValueError, RecursionError) as error:

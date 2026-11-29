@@ -1,0 +1,26 @@
+name: Replay checks
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.12", "3.13", "3.14"]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: python -m unittest discover -s tests -v
+      - run: python -m agent_recovery_lab demo
+      - name: Reproduce the published timeline
+        run: |
+          python -m agent_recovery_lab report -o "$RUNNER_TEMP/replay.html"
+          cmp examples/replay.html "$RUNNER_TEMP/replay.html"

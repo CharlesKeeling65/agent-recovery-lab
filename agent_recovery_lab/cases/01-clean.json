@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "case_id": "clean",
+  "origin": "synthetic",
+  "target": {
+    "task": "write-note",
+    "attempt": "first",
+    "revision": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "artifact": "note.txt",
+    "check": "note-format",
+    "effect": "demo-receipt",
+    "expected_count": 1
+  },
+  "events": [
+    {
+      "type": "attempt_started",
+      "task": "write-note",
+      "attempt": "first",
+      "revision": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "source": "coordinator"
+    },
+    {
+      "type": "submission",
+      "task": "write-note",
+      "attempt": "first",
+      "revision": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "source": "transport",
+      "operation": "receipt-1",
+      "state": "confirmed"
+    },
+    {
+      "type": "turn_ended",
+      "task": "write-note",
+      "attempt": "first",
+      "revision": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "source": "transport"
+    },
+    {
+      "type": "artifact",
+      "task": "write-note",
+      "attempt": "first",
+      "revision": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "source": "observer",
+      "name": "note.txt",
+      "present": true
+    },
+    {
+      "type": "check",
+      "task": "write-note",
+      "attempt": "first",
+      "revision": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "source": "observer",
+      "name": "note-format",
+      "passed": true
+    },
+    {
+      "type": "effect_count",
+      "task": "write-note",
+      "attempt": "first",
+      "revision": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "source": "observer",
+      "name": "demo-receipt",
+      "count": 1
+    }
+  ]
+}

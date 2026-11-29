@@ -104,7 +104,14 @@ def evaluate(trace: dict) -> dict:
             reasons.add("CHECK_FAILED")
         ledger_window = events[max(turn, last_submission) + 1:]
         ledger = _observation(ledger_window, target, "effect_count", target["effect"], reasons)
-        if ledger is not None and ledger["count"] != target["expected_count"]:
+        # The named ledger is cumulative across attempts and revisions. A
+        # smaller later reading cannot erase an observed excess.
+        excess_seen = any(
+            event["type"] == "effect_count" and event["task"] == target["task"]
+            and event["name"] == target["effect"] and event["count"] > target["expected_count"]
+            for event in events
+        )
+        if excess_seen or (ledger is not None and ledger["count"] != target["expected_count"]):
             reasons.add("EFFECT_COUNT_MISMATCH")
 
     return {

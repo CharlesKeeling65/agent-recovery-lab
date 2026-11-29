@@ -6,7 +6,7 @@ A trace describes one repository, one target contract and an ordered stream of r
 
 A `.json` file holds one object. A `.jsonl` file starts with the same object minus `events`, followed by one event object per line in file order. Use UTF-8, no BOM. LF and CRLF are supported. An optional final newline is allowed. Blank lines, duplicate keys, unknown fields and unknown enum values are errors. Empty event lists are valid and cannot pass.
 
-The reader accepts regular files up to 262,144 bytes and up to 512 events. Text labels are 1–128 printable Unicode characters as defined by Python's `str.isprintable()`. Revisions are 40 or 64 lowercase hexadecimal characters. Counts are JSON integers from 0 to 1,000,000,000 inclusive. Boolean fields require JSON `true` or `false`. The report accepts up to 32 input traces.
+The reader accepts regular files up to 262,144 bytes and up to 512 events. JSON nesting is capped at eight containers before decoding. Text labels are 1–128 printable Unicode characters as defined by Python's `str.isprintable()`. Revisions are 40 or 64 lowercase hexadecimal characters. Counts are JSON integers from 0 to 1,000,000,000 inclusive. Boolean fields require JSON `true` or `false`. The report accepts up to 32 input traces.
 
 | Header field | Meaning |
 | --- | --- |
@@ -35,7 +35,7 @@ Any type can instead carry `source: "agent"` to represent self-report. Neither p
 1. Naive returns PASS for any transport `turn_ended` in the file. It ignores logical task, attempt and revision.
 2. Evidence requires exactly one coordinator start for the target attempt, and the latest start of its task must name that attempt. Cancellation blocks its result. The last transport end for that attempt must follow its start and reference the target revision.
 3. For each operation in the target task, consider its most recent submission state regardless of attempt. An unknown blocks acceptance until the original operation's outcome is resolved. Confirmation for a different operation leaves the first unknown intact. A task can have zero submissions.
-4. For an eligible turn, require three independent observations after its end, matching task, attempt, revision and the named contract item. The latest observation in each matching group wins. A check on a different revision cannot replace an observation on the requested revision. The effect count must additionally follow the task's last submission observation, across **all** attempts. Even an expected count of zero needs an observed zero.
+4. For an eligible turn, require three independent observations after its end, matching task, attempt, revision and the named contract item. The latest observation in each matching group wins. A check on a different revision cannot replace an observation on the requested revision. The effect count must additionally follow the task's last submission observation, across **all** attempts. Even an expected count of zero needs an observed zero. Because this ledger counts occurrences cumulatively, any independent snapshot for the same task and effect name that already exceeded the expected total blocks PASS. This holds across attempts and revisions, including snapshots delivered late. Later lower counts cannot retract an occurrence.
 5. A missing or ineligible target turn stops artifact/check/count evaluation. A cancelled foreign attempt's late end may explain a missing target end. Once the target has its own valid evidence, foreign completions have no effect.
 
 An end at a new revision is allowed after an attempt starts at a different one. Cancel and start identity is the task/attempt pair. Treat attempt IDs within a task as unique. The format models a single observed completion boundary per target, using the last end as the boundary if several are recorded.
@@ -59,7 +59,7 @@ Input errors exit 2 and return `{"error":"<code>","message":"<detail>"}` in JSON
 | `SUBMISSION_UNKNOWN` | At least one target-task operation is still unresolved. |
 | `ARTIFACT_MISSING`, `ARTIFACT_ABSENT`, `ARTIFACT_REVISION_MISMATCH` | No eligible named observation, an explicit observation of absence, or only wrong-revision observations. |
 | `CHECK_MISSING`, `CHECK_FAILED`, `CHECK_REVISION_MISMATCH` | No eligible named check, an explicit failure, or only wrong-revision observations. |
-| `EFFECT_COUNT_MISSING`, `EFFECT_COUNT_MISMATCH`, `EFFECT_REVISION_MISMATCH` | No eligible ledger snapshot, an unexpected count, or only wrong-revision counts. |
+| `EFFECT_COUNT_MISSING`, `EFFECT_COUNT_MISMATCH`, `EFFECT_REVISION_MISMATCH` | No eligible ledger snapshot, an unexpected current count or a task-wide excess, or only wrong-revision counts. |
 
 Input error codes are `INPUT_IO`, `INPUT_LIMIT`, `INVALID_JSON`, `INVALID_SCHEMA` and `UNSUPPORTED_VERSION`. Report output errors also include `OUTPUT_IO` and `OUTPUT_CONFLICT`.
 

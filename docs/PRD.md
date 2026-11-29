@@ -45,7 +45,7 @@ The reason to build this lab is the small, editable comparison itself. The failu
 | Trace | Naive | Evidence | Decisive observation |
 | --- | --- | --- | --- |
 | Clean pass | PASS | PASS | Post-turn artifact, check and effect count all match. |
-| Missing artifact | PASS | FAIL | A finished turn leaves the required artifact unobserved. |
+| Missing artifact | PASS | FAIL | The agent reports success, but an independent inspection finds the required output absent. |
 | Stale revision | PASS | FAIL | The passing check belongs to another commit. |
 | Unknown submission and retry | PASS | FAIL | The task-wide harmless receipt count is two where one was expected; the first submission has unknown outcome. |
 | Cancelled handoff | PASS | FAIL | An old attempt emits a late turn end after a new task starts. The new attempt has no matching completion. |
