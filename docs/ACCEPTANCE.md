@@ -21,4 +21,10 @@ The release candidate was replayed from a fresh local clone of implementation co
 - A fresh report contained five timelines and 33 event rows. Chromium 156 rendered its bytes with JavaScript disabled, at 1250- and 375-pixel viewport widths, without requesting any resources. The managed browser blocked direct file-URL navigation, so this acceptance run loaded the document contents into the offline browser context.
 - The local checker resolved every relative Markdown file link in the implementation checkout. The Git history used an empty author and committer email. Text inspection and pattern checks found no personal local paths, email addresses or credential markers in its distributed blobs.
 
-The CI workflow mirrors these terminal checks on GitHub. A hosted Actions run, an external user pilot and live agent integrations have not been exercised. The packaged traces are synthetic. Source labels are producer declarations. These results measure replay behavior on the documented contract.
+The CI workflow mirrors these terminal checks on GitHub. At the local checkpoint above, a hosted Actions run was still pending.
+
+## Hosted verification (2026-11-29 UTC)
+
+[GitHub Actions run 46284538615](https://github.com/CharlesKeeling65/agent-recovery-lab/actions/runs/46284538615) passed on published commit `f390c27e7aa58e53db6de4117d536afa29be3dbc`. All four Python jobs (3.11–3.14) passed the unit suite, ran the CLI demo and reproduced the published timeline.
+
+An external user pilot and live agent integrations have not been exercised. The packaged traces are synthetic. Source labels are producer declarations. These results measure replay behavior on the documented contract.
